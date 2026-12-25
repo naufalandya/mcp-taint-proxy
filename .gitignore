@@ -1,0 +1,21 @@
+# Binaries
+*.exe
+*.dll
+*.so
+*.dylib
+/mcp-taint-proxy
+/bin/
+
+# Test and coverage outputs
+*.test
+*.out
+coverage.txt
+
+# Runtime audit logs
+*.jsonl
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

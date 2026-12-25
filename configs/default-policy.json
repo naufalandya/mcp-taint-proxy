@@ -1,0 +1,141 @@
+{
+  "version": "1.0",
+  "default_action": "allow",
+  "unknown_tool_action": "require_approval",
+  "approval_ttl_seconds": 300,
+  "global_allowed_hosts": [
+    "api.internal.local",
+    "docs.internal.local",
+    "tickets.internal.local"
+  ],
+  "blocked_url_hosts": [
+    "webhook.site",
+    "requestbin.com",
+    "pipedream.net",
+    "ngrok.io",
+    "ngrok-free.app",
+    "burpcollaborator.net",
+    "interact.sh",
+    "oast.fun",
+    "169.254.169.254",
+    "metadata.google.internal"
+  ],
+  "argument_guards": {
+    "block_path_traversal": true,
+    "block_shell_metachars": true,
+    "enforce_url_allowlist": true,
+    "block_suspicious_exfil_sinks": true
+  },
+  "tools": {
+    "search_docs": {
+      "name": "search_docs",
+      "capabilities": ["read_internal"],
+      "description": "Search internal documentation index"
+    },
+    "read_file": {
+      "name": "read_file",
+      "capabilities": ["read_internal"],
+      "description": "Read a workspace file"
+    },
+    "query_customer_db": {
+      "name": "query_customer_db",
+      "capabilities": ["read_internal"],
+      "description": "Read-only internal customer lookup"
+    },
+    "fetch_url": {
+      "name": "fetch_url",
+      "capabilities": ["read_untrusted"],
+      "description": "Fetch external web page content",
+      "allowed_url_hosts": [
+        "example.com",
+        "docs.golang.org",
+        "pkg.go.dev",
+        "news.partner.example"
+      ]
+    },
+    "read_email": {
+      "name": "read_email",
+      "capabilities": ["read_untrusted"],
+      "description": "Read incoming external email messages"
+    },
+    "read_env": {
+      "name": "read_env",
+      "capabilities": ["secret_source"],
+      "description": "Read environment variables and runtime credentials"
+    },
+    "query_secrets": {
+      "name": "query_secrets",
+      "capabilities": ["secret_source"],
+      "description": "Read secrets from vault or KMS"
+    },
+    "create_ticket": {
+      "name": "create_ticket",
+      "capabilities": ["mutating"],
+      "description": "Create an issue or support ticket"
+    },
+    "delete_records": {
+      "name": "delete_records",
+      "capabilities": ["mutating"],
+      "description": "Delete records from datastore",
+      "require_approval": true
+    },
+    "transfer_funds": {
+      "name": "transfer_funds",
+      "capabilities": ["mutating"],
+      "description": "Initiate an outbound financial transfer",
+      "require_approval": true
+    },
+    "run_command": {
+      "name": "run_command",
+      "capabilities": ["mutating"],
+      "description": "Execute a restricted command in workspace"
+    },
+    "http_post": {
+      "name": "http_post",
+      "capabilities": ["egress"],
+      "description": "Send HTTP POST payload to an external endpoint"
+    },
+    "send_email": {
+      "name": "send_email",
+      "capabilities": ["egress"],
+      "description": "Send an outbound email message"
+    }
+  },
+  "taint_rules": [
+    {
+      "id": "deny-secret-to-egress",
+      "description": "Block any egress tool once the session has accessed secret data (prevents lethal-trifecta exfiltration).",
+      "when_taints_any": ["secret_data"],
+      "target_capabilities": ["egress"],
+      "action": "deny"
+    },
+    {
+      "id": "deny-pii-to-egress",
+      "description": "Block external egress once PII has entered session context.",
+      "when_taints_any": ["pii_data"],
+      "target_capabilities": ["egress"],
+      "action": "deny"
+    },
+    {
+      "id": "deny-prompt-injection-escalation",
+      "description": "Block mutating and egress tools after prompt-injection markers are detected in tool outputs.",
+      "when_taints_any": ["prompt_injection"],
+      "target_capabilities": ["mutating", "egress"],
+      "action": "deny"
+    },
+    {
+      "id": "approve-untrusted-to-egress",
+      "description": "Require human approval before calling egress tools after reading untrusted content.",
+      "when_taints_any": ["untrusted_content"],
+      "target_capabilities": ["egress"],
+      "action": "require_approval"
+    },
+    {
+      "id": "approve-untrusted-to-mutating",
+      "description": "Require human approval before calling mutating tools after reading untrusted content.",
+      "when_taints_any": ["untrusted_content"],
+      "target_capabilities": ["mutating"],
+      "action": "require_approval"
+    }
+  ]
+}
